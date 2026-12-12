@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airport Stand Allocation Console</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #dde4ee;
+      --border-strong: #c4cfde;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --navy: #0f172a;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+
+      --plb-bg: #dbeafe;
+      --plb-text: #1d4ed8;
+      --remote-bg: #e2e8f0;
+      --remote-text: #334155;
+
+      --size-s: #0d9488;
+      --size-s-soft: #ccfbf1;
+      --size-m: #2563eb;
+      --size-m-soft: #dbeafe;
+      --size-l: #d97706;
+      --size-l-soft: #fef3c7;
+
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-title h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-light {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-light:hover {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+    }
+
+    .btn-light.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    /* Error banner */
+    .error-banner {
+      display: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-subtle);
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Card Panels */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .card-title-group h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .card-title-group p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .filter-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch-s { background: var(--size-s); }
+    .swatch-m { background: var(--size-m); }
+    .swatch-l { background: var(--size-l); }
+    .swatch-peak {
+      background: rgba(220, 38, 38, 0.14);
+      border: 1px dashed rgba(220, 38, 38, 0.55);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-plb { background: var(--plb-bg); color: var(--plb-text); }
+    .badge-remote { background: var(--remote-bg); color: var(--remote-text); }
+    .badge-size-s { background: var(--size-s-soft); color: #0f766e; }
+    .badge-size-m { background: var(--size-m-soft); color: #1d4ed8; }
+    .badge-size-l { background: var(--size-l-soft); color: #b45309; }
+    .badge-dropped { background: var(--danger-soft); color: var(--danger); }
+    .badge-fixed { background: var(--warn-soft); color: var(--warn); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+
+    /* Gantt Timeline */
+    .gantt-scroll {
+      overflow-x: auto;
+    }
+
+    .gantt-board {
+      min-width: 880px;
+    }
+
+    .gantt-axis-row {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+    }
+
+    .gantt-axis-label {
+      padding: 9px 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .gantt-axis-track {
+      position: relative;
+      height: 34px;
+    }
+
+    .axis-tick {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    .axis-tick.start {
+      transform: translate(0, -50%);
+      left: 6px !important;
+    }
+
+    .axis-tick.end {
+      transform: translate(-100%, -50%);
+      left: calc(100% - 6px) !important;
+    }
+
+    .gantt-row {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .gantt-row:last-child {
+      border-bottom: none;
+    }
+
+    .gantt-row:hover {
+      background: #f8fbff;
+    }
+
+    .gantt-row.selected {
+      background: var(--accent-soft);
+    }
+
+    .gantt-row.group-divider {
+      border-top: 2px solid var(--border-strong);
+    }
+
+    .stand-cell {
+      padding: 10px 14px 10px 16px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stand-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stand-id {
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-width: 26px;
+    }
+
+    .stand-occ {
+      text-align: right;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .stand-occ strong {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .track-cell {
+      position: relative;
+      height: 50px;
+      overflow: hidden;
+    }
+
+    .gridline {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+      pointer-events: none;
+    }
+
+    .gridline.half {
+      background: transparent;
+      border-left: 1px dashed #e7edf5;
+    }
+
+    .peak-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(220, 38, 38, 0.08);
+      border-left: 1px dashed rgba(220, 38, 38, 0.45);
+      border-right: 1px dashed rgba(220, 38, 38, 0.45);
+      pointer-events: none;
+    }
+
+    .flight-block {
+      position: absolute;
+      top: 9px;
+      height: 32px;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+
+    .flight-block:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      z-index: 4;
+    }
+
+    .flight-block.highlighted {
+      outline: 2px solid var(--navy);
+      outline-offset: 1px;
+      z-index: 5;
+    }
+
+    .flight-block.size-S { background: var(--size-s); }
+    .flight-block.size-M { background: var(--size-m); }
+    .flight-block.size-L { background: var(--size-l); }
+
+    .flight-block-id {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .flight-block-size {
+      font-size: 0.65rem;
+      opacity: 0.9;
+      background: rgba(15, 23, 42, 0.2);
+      border-radius: 4px;
+      padding: 1px 4px;
+      flex-shrink: 0;
+    }
+
+    /* Stand Detail Panel */
+    .stand-detail-body {
+      padding: 14px 18px 18px;
+    }
+
+    .stand-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      color: var(--text-subtle);
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.flight-row-active {
+      background: var(--accent-soft);
+    }
+
+    .empty-state {
+      padding: 20px 18px;
+      font-size: 0.86rem;
+      color: var(--text-subtle);
+      text-align: center;
+    }
+
+    .raw-summary {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      word-break: break-word;
+    }
+
+    /* Hover Tooltip */
+    .tooltip {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+      min-width: 200px;
+      display: none;
+    }
+
+    .tooltip-title {
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tooltip-line {
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Airport Stand Allocation Console</h1>
+        <div class="topbar-subtitle" id="window-subtitle">Loading operational schedule...</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="refresh-btn" type="button">Refresh Data</button>
+        <a class="btn" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+      </div>
+    </header>
+
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <!-- 1. KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Operational KPIs">
+      <article class="kpi-card">
+        <div class="kpi-label">Assignment Rate</div>
+        <div class="kpi-value mono" id="kpi-assignment-rate">--</div>
+        <div class="kpi-sub" id="kpi-assignment-sub">--</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">PLB Share</div>
+        <div class="kpi-value mono" id="kpi-plb-share">--</div>
+        <div class="kpi-sub" id="kpi-plb-sub">--</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Overall Occupancy</div>
+        <div class="kpi-value mono" id="kpi-occupancy">--</div>
+        <div class="kpi-sub" id="kpi-occupancy-sub">--</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Peak Concurrent Demand</div>
+        <div class="kpi-value mono" id="kpi-peak">--</div>
+        <div class="kpi-sub" id="kpi-peak-sub">--</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Data Rejection Rate</div>
+        <div class="kpi-value mono" id="kpi-rejection">--</div>
+        <div class="kpi-sub" id="kpi-rejection-sub">--</div>
+      </article>
+    </section>
+
+    <!-- 2. Interactive Stand Timeline -->
+    <section class="card" aria-label="Stand Timeline Gantt Chart">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2>Stand Timeline (UTC)</h2>
+          <p>Click any stand row or flight block to inspect its chronological turnaround schedule.</p>
+        </div>
+        <div class="toolbar">
+          <div class="filter-group" role="group" aria-label="Filter stands by type">
+            <button class="btn btn-light active" data-stand-filter="ALL" type="button">All Stands</button>
+            <button class="btn btn-light" data-stand-filter="PLB" type="button">PLB Only</button>
+            <button class="btn btn-light" data-stand-filter="REMOTE" type="button">REMOTE Only</button>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch swatch-s"></span>Size S</span>
+            <span class="legend-item"><span class="swatch swatch-m"></span>Size M</span>
+            <span class="legend-item"><span class="swatch swatch-l"></span>Size L</span>
+            <span class="legend-item"><span class="swatch swatch-peak"></span>Peak Demand</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="gantt-scroll">
+        <div class="gantt-board">
+          <div class="gantt-axis-row">
+            <div class="gantt-axis-label">Stand / Type / Max / Occ.</div>
+            <div class="gantt-axis-track" id="gantt-axis"></div>
+          </div>
+          <div id="gantt-rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selected Stand Detail Panel -->
+    <section class="card" aria-label="Selected Stand Schedule">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 id="stand-detail-title">Selected Stand Schedule</h2>
+          <p id="stand-detail-subtitle">Select a stand row above to query GET /stands/{stand_id}.</p>
+        </div>
+        <div class="stand-detail-meta" id="stand-detail-badges"></div>
+      </div>
+      <div class="table-wrap" id="stand-detail-content">
+        <div class="empty-state">Select a stand to view its chronological schedule.</div>
+      </div>
+    </section>
+
+    <!-- 3 & 4. Unassigned Flights & Data Issues -->
+    <section class="split-grid">
+      <article class="card" aria-label="Unassigned Flights">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2>Unassigned Flights</h2>
+            <p>Valid flights that could not satisfy all hard constraints.</p>
+          </div>
+          <span class="badge badge-dropped" id="unassigned-badge">0 unassigned</span>
+        </div>
+        <div class="table-wrap" id="unassigned-table-wrap"></div>
+      </article>
+
+      <article class="card" aria-label="Data Issues">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2>Data Validation Issues</h2>
+            <p>Input CSV rows explicitly dropped or safely normalized at startup.</p>
+          </div>
+          <div class="toolbar">
+            <span class="badge badge-dropped" id="issues-dropped-badge">0 dropped</span>
+            <span class="badge badge-fixed" id="issues-fixed-badge">0 fixed</span>
+          </div>
+        </div>
+        <div class="table-wrap" id="issues-table-wrap"></div>
+      </article>
+    </section>
+  </div>
+
+  <div class="tooltip" id="flight-tooltip" role="status" aria-hidden="true"></div>
+
+  <script>
+    const state = {
+      metrics: null,
+      allocations: null,
+      issues: null,
+      standSchedulesCache: new Map(),
+      selectedStandId: null,
+      highlightedFlightId: null,
+      standFilter: "ALL",
+    };
+
+    const tooltipEl = document.getElementById("flight-tooltip");
+
+    function formatPct(rate) {
+      return `${(rate * 100).toFixed(1)}%`;
+    }
+
+    function formatTimeZ(isoString) {
+      if (!isoString) return "--";
+      const d = new Date(isoString);
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      return `${hh}:${mm}Z`;
+    }
+
+    function formatDateZ(isoString) {
+      if (!isoString) return "--";
+      return isoString.slice(0, 10);
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function sizeBadge(size, label = size) {
+      return el("span", `badge badge-size-${size.toLowerCase()}`, label);
+    }
+
+    function standTypeBadge(standType) {
+      return el("span", `badge ${standType === "PLB" ? "badge-plb" : "badge-remote"}`, standType);
+    }
+
+    function showError(message) {
+      const banner = document.getElementById("error-banner");
+      if (!message) {
+        banner.style.display = "none";
+        banner.textContent = "";
+        return;
+      }
+      banner.style.display = "block";
+      banner.textContent = message;
+    }
+
+    async function fetchJson(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        throw new Error(`Request to ${url} failed with HTTP ${resp.status}`);
+      }
+      return resp.json();
+    }
+
+    function renderHeaderAndKpis() {
+      const m = state.metrics;
+      const subtitle = document.getElementById("window-subtitle");
+      subtitle.textContent =
+        `Window: ${formatDateZ(m.window_start)} · ${formatTimeZ(m.window_start)}–${formatTimeZ(m.window_end)} ` +
+        `(${Math.round(m.window_duration_minutes)} min) · ${m.total_valid_stands} stands · ${m.total_valid_flights} valid flights`;
+
+      document.getElementById("kpi-assignment-rate").textContent = formatPct(m.assignment_rate);
+      document.getElementById("kpi-assignment-sub").textContent =
+        `${m.assigned_flights} / ${m.total_valid_flights} assigned (${m.unassigned_flights} unassigned)`;
+
+      document.getElementById("kpi-plb-share").textContent = formatPct(m.plb_share);
+      document.getElementById("kpi-plb-sub").textContent =
+        `${m.plb_assigned_flights} PLB · ${m.remote_assigned_flights} REMOTE`;
+
+      document.getElementById("kpi-occupancy").textContent = formatPct(m.overall_occupancy_rate);
+      const minGap = m.min_turnaround_gap_minutes !== null ? `${m.min_turnaround_gap_minutes}m` : "--";
+      const avgGap = m.average_turnaround_gap_minutes !== null ? `${m.average_turnaround_gap_minutes}m` : "--";
+      document.getElementById("kpi-occupancy-sub").textContent =
+        `Turnaround gap: min ${minGap} · avg ${avgGap}`;
+
+      document.getElementById("kpi-peak").textContent = `${m.peak_concurrent_demand} aircraft`;
+      document.getElementById("kpi-peak-sub").textContent =
+        m.peak_demand_window_start && m.peak_demand_window_end
+          ? `${formatTimeZ(m.peak_demand_window_start)}–${formatTimeZ(m.peak_demand_window_end)} vs ${m.total_valid_stands} stands`
+          : `No flights in planning window`;
+
+      document.getElementById("kpi-rejection").textContent = formatPct(m.data_rejection_rate);
+      document.getElementById("kpi-rejection-sub").textContent =
+        `${m.dropped_flight_rows} dropped · ${m.fixed_flight_rows} fixed (${m.total_flight_rows} rows)`;
+    }
+
+    function renderAxis() {
+      const m = state.metrics;
+      const axis = document.getElementById("gantt-axis");
+      axis.replaceChildren();
+
+      const startMs = Date.parse(m.window_start);
+      const endMs = Date.parse(m.window_end);
+      const spanMs = endMs - startMs;
+      if (spanMs <= 0) return;
+
+      const startHour = new Date(startMs).getUTCHours();
+      const totalHours = Math.round(spanMs / 3600000);
+
+      for (let i = 0; i <= totalHours; i++) {
+        const tickMs = startMs + i * 3600000;
+        const pct = ((tickMs - startMs) / spanMs) * 100;
+        const hourStr = `${String((startHour + i) % 24).padStart(2, "0")}:00Z`;
+        const cls = i === 0 ? "axis-tick mono start" : i === totalHours ? "axis-tick mono end" : "axis-tick mono";
+        const tick = el("span", cls, hourStr);
+        tick.style.left = `${pct}%`;
+        axis.appendChild(tick);
+      }
+    }
+
+    function showTooltip(event, flight, gapMinutes) {
+      tooltipEl.replaceChildren();
+      const title = el("div", "tooltip-title");
+      title.appendChild(el("span", "mono", flight.flight_id));
+      title.appendChild(el("span", "", `Size ${flight.aircraft_size}`));
+      tooltipEl.appendChild(title);
+
+      const groundMin = Math.round((Date.parse(flight.departure_time) - Date.parse(flight.arrival_time)) / 60000);
+      const rows = [
+        ["Stand", flight.stand_id || "--"],
+        ["Window", `${formatTimeZ(flight.arrival_time)} – ${formatTimeZ(flight.departure_time)}`],
+        ["Ground Time", `${groundMin} min`],
+        ["Prev. Gap", gapMinutes !== null ? `${gapMinutes} min` : "First on stand"],
+      ];
+      for (const [k, v] of rows) {
+        const line = el("div", "tooltip-line");
+        line.appendChild(el("span", "", k));
+        line.appendChild(el("span", "mono", v));
+        tooltipEl.appendChild(line);
+      }
+
+      tooltipEl.style.display = "block";
+      tooltipEl.setAttribute("aria-hidden", "false");
+      moveTooltip(event);
+    }
+
+    function moveTooltip(event) {
+      const pad = 14;
+      const rect = tooltipEl.getBoundingClientRect();
+      let left = event.clientX + pad;
+      let top = event.clientY + pad;
+      if (left + rect.width > window.innerWidth - 10) {
+        left = event.clientX - rect.width - pad;
+      }
+      if (top + rect.height > window.innerHeight - 10) {
+        top = event.clientY - rect.height - pad;
+      }
+      tooltipEl.style.left = `${left}px`;
+      tooltipEl.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      tooltipEl.style.display = "none";
+      tooltipEl.setAttribute("aria-hidden", "true");
+    }
+
+    function computeGapMapForAssigned(assignedFlights) {
+      const byStand = new Map();
+      for (const f of assignedFlights) {
+        if (!byStand.has(f.stand_id)) byStand.set(f.stand_id, []);
+        byStand.get(f.stand_id).push(f);
+      }
+      const gapByFlight = new Map();
+      for (const list of byStand.values()) {
+        list.sort((a, b) => Date.parse(a.arrival_time) - Date.parse(b.arrival_time));
+        for (let i = 0; i < list.length; i++) {
+          if (i === 0) {
+            gapByFlight.set(list[i].flight_id, null);
+          } else {
+            const gap = (Date.parse(list[i].arrival_time) - Date.parse(list[i - 1].departure_time)) / 60000;
+            gapByFlight.set(list[i].flight_id, Math.round(gap * 100) / 100);
+          }
+        }
+      }
+      return { byStand, gapByFlight };
+    }
+
+    function renderGanttRows() {
+      const m = state.metrics;
+      const container = document.getElementById("gantt-rows");
+      container.replaceChildren();
+
+      const startMs = Date.parse(m.window_start);
+      const endMs = Date.parse(m.window_end);
+      const spanMs = endMs - startMs;
+
+      const assigned = state.allocations.allocations.filter((a) => a.status === "assigned");
+      const { byStand, gapByFlight } = computeGapMapForAssigned(assigned);
+
+      const filteredStands = m.per_stand_occupancy.filter((s) =>
+        state.standFilter === "ALL" ? true : s.stand_type === state.standFilter
+      );
+
+      if (filteredStands.length === 0) {
+        container.appendChild(el("div", "empty-state", "No stands match the active filter."));
+        return;
+      }
+
+      const totalHours = Math.round(spanMs / 3600000);
+      let prevType = null;
+
+      for (const stand of filteredStands) {
+        const row = el("div", "gantt-row");
+        if (stand.stand_id === state.selectedStandId) row.classList.add("selected");
+        if (prevType && prevType !== stand.stand_type) row.classList.add("group-divider");
+        prevType = stand.stand_type;
+
+        row.addEventListener("click", () => selectStand(stand.stand_id, null));
+
+        const leftCell = el("div", "stand-cell");
+        const meta = el("div", "stand-meta");
+        meta.appendChild(el("span", "stand-id mono", stand.stand_id));
+        meta.appendChild(standTypeBadge(stand.stand_type));
+        meta.appendChild(sizeBadge(stand.max_size));
+
+        const occ = el("div", "stand-occ mono");
+        occ.appendChild(el("strong", "", formatPct(stand.occupancy_rate)));
+        occ.appendChild(el("span", "", `${stand.assigned_flights} flt`));
+
+        leftCell.appendChild(meta);
+        leftCell.appendChild(occ);
+
+        const track = el("div", "track-cell");
+
+        // Hourly and half-hour gridlines
+        for (let step = 1; step < totalHours * 2; step++) {
+          const line = el("div", step % 2 === 0 ? "gridline" : "gridline half");
+          line.style.left = `${(step / (totalHours * 2)) * 100}%`;
+          track.appendChild(line);
+        }
+
+        // Peak concurrent demand band
+        if (m.peak_demand_window_start && m.peak_demand_window_end && spanMs > 0) {
+          const pStart = Math.max(startMs, Date.parse(m.peak_demand_window_start));
+          const pEnd = Math.min(endMs, Date.parse(m.peak_demand_window_end));
+          if (pEnd > pStart) {
+            const band = el("div", "peak-band");
+            band.style.left = `${((pStart - startMs) / spanMs) * 100}%`;
+            band.style.width = `${((pEnd - pStart) / spanMs) * 100}%`;
+            track.appendChild(band);
+          }
+        }
+
+        const standFlights = byStand.get(stand.stand_id) || [];
+        for (const flight of standFlights) {
+          const arrMs = Math.max(startMs, Date.parse(flight.arrival_time));
+          const depMs = Math.min(endMs, Date.parse(flight.departure_time));
+          if (depMs <= arrMs || spanMs <= 0) continue;
+
+          const leftPct = ((arrMs - startMs) / spanMs) * 100;
+          const widthPct = ((depMs - arrMs) / spanMs) * 100;
+          const gap = gapByFlight.get(flight.flight_id) ?? null;
+
+          const block = el("div", `flight-block size-${flight.aircraft_size}`);
+          if (flight.flight_id === state.highlightedFlightId) {
+            block.classList.add("highlighted");
+          }
+          block.style.left = `${leftPct}%`;
+          block.style.width = `${widthPct}%`;
+
+          block.appendChild(el("span", "flight-block-id mono", flight.flight_id));
+          if (widthPct >= 7.5) {
+            block.appendChild(el("span", "flight-block-size", flight.aircraft_size));
+          }
+
+          block.addEventListener("mouseenter", (evt) => showTooltip(evt, flight, gap));
+          block.addEventListener("mousemove", moveTooltip);
+          block.addEventListener("mouseleave", hideTooltip);
+          block.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            selectStand(stand.stand_id, flight.flight_id);
+          });
+
+          track.appendChild(block);
+        }
+
+        row.appendChild(leftCell);
+        row.appendChild(track);
+        container.appendChild(row);
+      }
+    }
+
+    async function selectStand(standId, highlightFlightId) {
+      state.selectedStandId = standId;
+      state.highlightedFlightId = highlightFlightId;
+      renderGanttRows();
+
+      const titleEl = document.getElementById("stand-detail-title");
+      const subEl = document.getElementById("stand-detail-subtitle");
+      const badgesEl = document.getElementById("stand-detail-badges");
+      const contentEl = document.getElementById("stand-detail-content");
+
+      titleEl.textContent = `Stand ${standId} Schedule`;
+      subEl.textContent = `Loading GET /stands/${standId}...`;
+      badgesEl.replaceChildren();
+
+      try {
+        let data = state.standSchedulesCache.get(standId);
+        if (!data) {
+          data = await fetchJson(`/stands/${encodeURIComponent(standId)}`);
+          state.standSchedulesCache.set(standId, data);
+        }
+
+        const occMetric = state.metrics.per_stand_occupancy.find((s) => s.stand_id === standId);
+        subEl.textContent =
+          `${data.assigned_count} assigned flight(s) in chronological order` +
+          (occMetric ? ` · ${occMetric.occupied_minutes} / ${occMetric.window_minutes} min occupied` : "");
+
+        badgesEl.appendChild(standTypeBadge(data.stand.stand_type));
+        badgesEl.appendChild(sizeBadge(data.stand.max_size, `Max ${data.stand.max_size}`));
+        if (occMetric) {
+          badgesEl.appendChild(el("span", "badge badge-ok mono", `${formatPct(occMetric.occupancy_rate)} occ.`));
+        }
+
+        if (data.flights.length === 0) {
+          contentEl.replaceChildren(el("div", "empty-state", `No flights assigned to stand ${standId}.`));
+          return;
+        }
+
+        const table = el("table");
+        const thead = el("thead");
+        const headRow = el("tr");
+        for (const col of ["Flight", "Size", "Arrival (UTC)", "Departure (UTC)", "Ground Time", "Turnaround Gap"]) {
+          headRow.appendChild(el("th", "", col));
+        }
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = el("tbody");
+        for (const f of data.flights) {
+          const tr = el("tr");
+          if (f.flight_id === state.highlightedFlightId) tr.classList.add("flight-row-active");
+
+          tr.appendChild(el("td", "mono", f.flight_id));
+
+          const sizeTd = el("td");
+          sizeTd.appendChild(sizeBadge(f.aircraft_size));
+          tr.appendChild(sizeTd);
+
+          tr.appendChild(el("td", "mono", formatTimeZ(f.arrival_time)));
+          tr.appendChild(el("td", "mono", formatTimeZ(f.departure_time)));
+          tr.appendChild(el("td", "mono", `${f.ground_minutes} min`));
+
+          const gapTd = el("td");
+          if (f.gap_from_previous_minutes === null) {
+            gapTd.appendChild(el("span", "kpi-sub", "First flight"));
+          } else {
+            gapTd.appendChild(el("span", "badge badge-ok mono", `+${f.gap_from_previous_minutes} min`));
+          }
+          tr.appendChild(gapTd);
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        contentEl.replaceChildren(table);
+      } catch (err) {
+        subEl.textContent = "Failed to load stand details.";
+        contentEl.replaceChildren(el("div", "empty-state", err.message));
+      }
+    }
+
+    function renderUnassignedTable() {
+      const unassigned = state.allocations.allocations.filter((a) => a.status === "unassigned");
+      document.getElementById("unassigned-badge").textContent = `${unassigned.length} unassigned`;
+
+      const wrap = document.getElementById("unassigned-table-wrap");
+      if (unassigned.length === 0) {
+        wrap.replaceChildren(el("div", "empty-state", "All valid flights were assigned to stands."));
+        return;
+      }
+
+      const table = el("table");
+      const thead = el("thead");
+      const headRow = el("tr");
+      for (const col of ["Flight", "Size", "Window (UTC)", "Reason"]) {
+        headRow.appendChild(el("th", "", col));
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = el("tbody");
+      for (const item of unassigned) {
+        const tr = el("tr");
+        tr.appendChild(el("td", "mono", item.flight_id));
+
+        const sizeTd = el("td");
+        sizeTd.appendChild(sizeBadge(item.aircraft_size));
+        tr.appendChild(sizeTd);
+
+        const groundMin = Math.round((Date.parse(item.departure_time) - Date.parse(item.arrival_time)) / 60000);
+        tr.appendChild(
+          el("td", "mono", `${formatTimeZ(item.arrival_time)}–${formatTimeZ(item.departure_time)} (${groundMin}m)`)
+        );
+        tr.appendChild(el("td", "", item.reason || "No eligible stand"));
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.replaceChildren(table);
+    }
+
+    function renderIssuesTable() {
+      const data = state.issues;
+      document.getElementById("issues-dropped-badge").textContent = `${data.dropped_count} dropped`;
+      document.getElementById("issues-fixed-badge").textContent = `${data.fixed_count} fixed`;
+
+      const wrap = document.getElementById("issues-table-wrap");
+      if (data.issues.length === 0) {
+        wrap.replaceChildren(el("div", "empty-state", "No data validation issues detected."));
+        return;
+      }
+
+      const table = el("table");
+      const thead = el("thead");
+      const headRow = el("tr");
+      for (const col of ["Row", "Action", "Reason & Raw Record"]) {
+        headRow.appendChild(el("th", "", col));
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = el("tbody");
+      for (const issue of data.issues) {
+        const tr = el("tr");
+        tr.appendChild(el("td", "mono", `${issue.source_file}:${issue.row_number}`));
+
+        const actionTd = el("td");
+        actionTd.appendChild(
+          el("span", `badge ${issue.action === "dropped" ? "badge-dropped" : "badge-fixed"}`, issue.action)
+        );
+        tr.appendChild(actionTd);
+
+        const detailTd = el("td");
+        detailTd.appendChild(el("div", "", issue.reason));
+        detailTd.appendChild(el("div", "raw-summary mono", JSON.stringify(issue.raw_row)));
+        tr.appendChild(detailTd);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.replaceChildren(table);
+    }
+
+    async function loadDashboard() {
+      showError("");
+      state.standSchedulesCache.clear();
+      try {
+        const [metrics, allocations, issues] = await Promise.all([
+          fetchJson("/metrics"),
+          fetchJson("/allocations"),
+          fetchJson("/data-issues"),
+        ]);
+        state.metrics = metrics;
+        state.allocations = allocations;
+        state.issues = issues;
+
+        renderHeaderAndKpis();
+        renderAxis();
+        renderUnassignedTable();
+        renderIssuesTable();
+
+        const defaultStand =
+          state.selectedStandId && metrics.per_stand_occupancy.some((s) => s.stand_id === state.selectedStandId)
+            ? state.selectedStandId
+            : metrics.per_stand_occupancy[0]?.stand_id || null;
+
+        if (defaultStand) {
+          await selectStand(defaultStand, state.highlightedFlightId);
+        } else {
+          renderGanttRows();
+        }
+      } catch (err) {
+        showError(`Unable to load stand allocation data: ${err.message}`);
+      }
+    }
+
+    document.querySelectorAll("[data-stand-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.standFilter = btn.dataset.standFilter;
+        document.querySelectorAll("[data-stand-filter]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderGanttRows();
+      });
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", loadDashboard);
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+stand_id,stand_type,max_size
+P1,PLB,S
+P2,PLB,M
+P3,PLB,M
+P4,PLB,L
+R1,REMOTE,S
+R2,REMOTE,S
+R3,REMOTE,M
+R4,REMOTE,M
+R5,REMOTE,L
