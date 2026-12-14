@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -46,6 +46,12 @@ GROUND_TIME_RANGES_MINUTES: dict[str, tuple[int, int]] = {
     "L": (75, 105),
 }
 
+ESTIMATED_PAX_BY_SIZE: dict[str, int] = {
+    "S": 80,
+    "M": 160,
+    "L": 300,
+}
+
 
 @dataclass(frozen=True)
 class AllocationConfig:
@@ -55,6 +61,9 @@ class AllocationConfig:
     window_start: datetime = WINDOW_START
     window_end: datetime = WINDOW_END
     min_ground_minutes: int = MIN_GROUND_MINUTES
+    pax_by_size: dict[str, int] = field(
+        default_factory=lambda: dict(ESTIMATED_PAX_BY_SIZE)
+    )
 
     def __post_init__(self) -> None:
         if self.buffer_minutes < 0:
@@ -63,6 +72,12 @@ class AllocationConfig:
             raise ValueError("window_end must be strictly after window_start")
         if self.min_ground_minutes < 1:
             raise ValueError("min_ground_minutes must be at least 1")
+        if any(pax < 0 for pax in self.pax_by_size.values()):
+            raise ValueError("pax_by_size values must be non-negative")
+
+    def estimate_passengers(self, size_value: str) -> int:
+        """Return estimated average passenger load for an aircraft size tier."""
+        return self.pax_by_size.get(size_value, ESTIMATED_PAX_BY_SIZE[size_value])
 
     @property
     def buffer_delta(self) -> timedelta:

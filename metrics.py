@@ -7,6 +7,7 @@ from datetime import datetime
 
 from config import DEFAULT_CONFIG, AllocationConfig
 from models import (
+    AircraftSize,
     AllocationStatus,
     Flight,
     FlightAllocation,
@@ -116,6 +117,39 @@ def _compute_turnaround_gaps(
     return round(min(gaps), 2), round(sum(gaps) / len(gaps), 2)
 
 
+def _compute_stand_type_occupancy(
+    per_stand_occupancy: list[StandOccupancyMetric],
+    stand_type: StandType,
+) -> tuple[float, float, float]:
+    """Compute occupied minutes, window capacity minutes, and occupancy rate by stand type."""
+    subset = [s for s in per_stand_occupancy if s.stand_type == stand_type]
+    occupied = round(sum(s.occupied_minutes for s in subset), 2)
+    capacity = round(sum(s.window_minutes for s in subset), 2)
+    rate = min(1.0, round(occupied / capacity, 4)) if capacity > 0 else 0.0
+    return occupied, capacity, rate
+
+
+def _compute_passenger_metrics(
+    assigned: list[FlightAllocation],
+    config: AllocationConfig,
+) -> tuple[int, int, int, float, float]:
+    """Estimate PLB vs. remote passenger counts and shares from aircraft size tiers."""
+    plb_pax = sum(
+        config.estimate_passengers(a.aircraft_size.value)
+        for a in assigned
+        if a.stand_type == StandType.PLB
+    )
+    remote_pax = sum(
+        config.estimate_passengers(a.aircraft_size.value)
+        for a in assigned
+        if a.stand_type == StandType.REMOTE
+    )
+    total_pax = plb_pax + remote_pax
+    plb_share = round(plb_pax / total_pax, 4) if total_pax > 0 else 0.0
+    remote_share = round(remote_pax / total_pax, 4) if total_pax > 0 else 0.0
+    return plb_pax, remote_pax, total_pax, plb_share, remote_share
+
+
 def compute_metrics(
     loader_result: LoaderResult,
     allocations: list[FlightAllocation],
@@ -161,6 +195,18 @@ def compute_metrics(
     per_stand_occupancy, overall_occupancy_rate = _compute_stand_occupancy(
         loader_result.stands, stand_schedules, config
     )
+    plb_occ_min, plb_cap_min, plb_occ_rate = _compute_stand_type_occupancy(
+        per_stand_occupancy, StandType.PLB
+    )
+    _, _, remote_occ_rate = _compute_stand_type_occupancy(
+        per_stand_occupancy, StandType.REMOTE
+    )
+    plb_pax, remote_pax, total_pax, plb_pax_share, remote_pax_share = _compute_passenger_metrics(
+        assigned, config
+    )
+    pax_assumptions = {
+        size.value: config.estimate_passengers(size.value) for size in AircraftSize
+    }
     peak_demand, peak_start, peak_end = compute_peak_concurrent_demand(loader_result.flights, config)
     min_gap, avg_gap = _compute_turnaround_gaps(stand_schedules)
 
@@ -190,5 +236,15 @@ def compute_metrics(
         peak_demand_window_end=peak_end,
         min_turnaround_gap_minutes=min_gap,
         average_turnaround_gap_minutes=avg_gap,
+        plb_estimated_passengers=plb_pax,
+        remote_estimated_passengers=remote_pax,
+        total_assigned_estimated_passengers=total_pax,
+        plb_passenger_share=plb_pax_share,
+        remote_passenger_share=remote_pax_share,
+        plb_occupied_minutes=plb_occ_min,
+        plb_window_capacity_minutes=plb_cap_min,
+        plb_occupancy_rate=plb_occ_rate,
+        remote_occupancy_rate=remote_occ_rate,
+        pax_estimation_assumptions=pax_assumptions,
         per_stand_occupancy=per_stand_occupancy,
     )

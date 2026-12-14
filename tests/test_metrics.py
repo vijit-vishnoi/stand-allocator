@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from allocator import allocate_flights, build_stand_schedules
-from config import DEFAULT_CONFIG
+from config import DEFAULT_CONFIG, AllocationConfig
 from metrics import compute_metrics, compute_peak_concurrent_demand
 from models import AircraftSize, DataIssue, IssueAction, LoaderResult, StandType
 from tests.conftest import make_flight, make_stand, utc_dt
@@ -55,6 +55,16 @@ def test_hand_calculated_metrics_and_back_to_back_sweep_line() -> None:
     assert metrics.peak_demand_window_end == utc_dt(8, 50)
     assert metrics.min_turnaround_gap_minutes == 15.0
     assert metrics.average_turnaround_gap_minutes == 15.0
+    assert metrics.plb_estimated_passengers == 320
+    assert metrics.remote_estimated_passengers == 160
+    assert metrics.total_assigned_estimated_passengers == 480
+    assert metrics.plb_passenger_share == round(320 / 480, 4)
+    assert metrics.remote_passenger_share == round(160 / 480, 4)
+    assert metrics.plb_occupied_minutes == 120.0
+    assert metrics.plb_window_capacity_minutes == 360.0
+    assert metrics.plb_occupancy_rate == round(120 / 360, 4)
+    assert metrics.remote_occupancy_rate == round(60 / 360, 4)
+    assert metrics.pax_estimation_assumptions == {"S": 80, "M": 160, "L": 300}
 
     occ_by_stand = {item.stand_id: item for item in metrics.per_stand_occupancy}
     assert occ_by_stand["P1"].occupied_minutes == 120.0
@@ -93,3 +103,41 @@ def test_empty_schedule_metrics_are_safe() -> None:
     assert metrics.peak_demand_window_end is None
     assert metrics.min_turnaround_gap_minutes is None
     assert metrics.average_turnaround_gap_minutes is None
+    assert metrics.plb_estimated_passengers == 0
+    assert metrics.remote_estimated_passengers == 0
+    assert metrics.total_assigned_estimated_passengers == 0
+    assert metrics.plb_passenger_share == 0.0
+    assert metrics.remote_passenger_share == 0.0
+    assert metrics.plb_occupied_minutes == 0.0
+    assert metrics.plb_window_capacity_minutes == 0.0
+    assert metrics.plb_occupancy_rate == 0.0
+    assert metrics.remote_occupancy_rate == 0.0
+
+
+def test_custom_passenger_assumptions_are_respected() -> None:
+    stands = [
+        make_stand("P1", StandType.PLB, AircraftSize.L),
+        make_stand("R1", StandType.REMOTE, AircraftSize.S),
+    ]
+    flights = [
+        make_flight("F_L", AircraftSize.L, (7, 0), (8, 15)),
+        make_flight("F_S1", AircraftSize.S, (7, 10), (7, 45)),
+    ]
+    cfg = AllocationConfig(pax_by_size={"S": 50, "M": 100, "L": 250})
+    loader_result = LoaderResult(
+        stands=stands,
+        flights=flights,
+        issues=[],
+        total_stand_rows=2,
+        total_flight_rows=2,
+    )
+    allocs = allocate_flights(stands, flights, cfg)
+    schedules = build_stand_schedules(stands, allocs)
+    metrics = compute_metrics(loader_result, allocs, schedules, cfg)
+
+    assert metrics.plb_estimated_passengers == 250
+    assert metrics.remote_estimated_passengers == 50
+    assert metrics.total_assigned_estimated_passengers == 300
+    assert metrics.plb_passenger_share == round(250 / 300, 4)
+    assert metrics.remote_passenger_share == round(50 / 300, 4)
+    assert metrics.pax_estimation_assumptions == {"S": 50, "M": 100, "L": 250}

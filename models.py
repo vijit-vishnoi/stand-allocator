@@ -175,6 +175,16 @@ class MetricsResponse(BaseModel):
     peak_demand_window_end: datetime | None = None
     min_turnaround_gap_minutes: float | None = None
     average_turnaround_gap_minutes: float | None = None
+    plb_estimated_passengers: int = Field(ge=0)
+    remote_estimated_passengers: int = Field(ge=0)
+    total_assigned_estimated_passengers: int = Field(ge=0)
+    plb_passenger_share: float = Field(ge=0.0, le=1.0)
+    remote_passenger_share: float = Field(ge=0.0, le=1.0)
+    plb_occupied_minutes: float = Field(ge=0.0)
+    plb_window_capacity_minutes: float = Field(ge=0.0)
+    plb_occupancy_rate: float = Field(ge=0.0, le=1.0)
+    remote_occupancy_rate: float = Field(ge=0.0, le=1.0)
+    pax_estimation_assumptions: dict[str, int]
     per_stand_occupancy: list[StandOccupancyMetric]
 
 
