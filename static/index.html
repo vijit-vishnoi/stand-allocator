@@ -157,11 +157,11 @@
     /* KPI Strip */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(180px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(7, minmax(168px, 1fr));
+      gap: 12px;
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1340px) {
       .kpi-grid {
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       }
@@ -171,30 +171,30 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 16px;
+      padding: 13px 14px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .kpi-label {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       color: var(--text-subtle);
     }
 
     .kpi-value {
-      font-size: 1.55rem;
+      font-size: 1.32rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text);
     }
 
     .kpi-sub {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
@@ -632,6 +632,16 @@
         <div class="kpi-value mono" id="kpi-rejection">--</div>
         <div class="kpi-sub" id="kpi-rejection-sub">--</div>
       </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Remote Stand Pax (Est.)</div>
+        <div class="kpi-value mono" id="kpi-remote-pax">--</div>
+        <div class="kpi-sub" id="kpi-remote-pax-sub">--</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">PLB Stand Usage</div>
+        <div class="kpi-value mono" id="kpi-plb-usage">--</div>
+        <div class="kpi-sub" id="kpi-plb-usage-sub">--</div>
+      </article>
     </section>
 
     <!-- 2. Interactive Stand Timeline -->
@@ -806,6 +816,18 @@
       document.getElementById("kpi-rejection").textContent = formatPct(m.data_rejection_rate);
       document.getElementById("kpi-rejection-sub").textContent =
         `${m.dropped_flight_rows} dropped · ${m.fixed_flight_rows} fixed (${m.total_flight_rows} rows)`;
+
+      const paxMap = m.pax_estimation_assumptions || { S: 80, M: 160, L: 300 };
+      const paxLabel = `${paxMap.S}/${paxMap.M}/${paxMap.L}`;
+      document.getElementById("kpi-remote-pax").textContent =
+        `~${m.remote_estimated_passengers.toLocaleString()} pax`;
+      document.getElementById("kpi-remote-pax-sub").textContent =
+        `${formatPct(m.remote_passenger_share)} of pax · ${m.remote_assigned_flights} remote flt (${paxLabel})`;
+
+      document.getElementById("kpi-plb-usage").textContent = formatPct(m.plb_occupancy_rate);
+      document.getElementById("kpi-plb-usage-sub").textContent =
+        `~${m.plb_estimated_passengers.toLocaleString()} pax (${formatPct(m.plb_passenger_share)}) · ` +
+        `${Math.round(m.plb_occupied_minutes)}/${Math.round(m.plb_window_capacity_minutes)} min`;
     }
 
     function renderAxis() {

@@ -16,6 +16,8 @@ def test_get_dashboard_returns_html() -> None:
         assert resp.status_code == 200
         assert resp.headers["content-type"].startswith("text/html")
         assert "Airport Stand Allocation Console" in resp.text
+        assert "kpi-remote-pax" in resp.text
+        assert "kpi-plb-usage" in resp.text
 
         openapi_paths = client.get("/openapi.json").json()["paths"]
         assert "/" not in openapi_paths
@@ -113,6 +115,15 @@ def test_get_metrics_consistency_with_allocations_and_issues() -> None:
         assert metrics["dropped_flight_rows"] + metrics["fixed_flight_rows"] == issues["total_issues"]
         assert metrics["peak_concurrent_demand"] >= 1
         assert len(metrics["per_stand_occupancy"]) == metrics["total_valid_stands"]
+        assert (
+            metrics["plb_estimated_passengers"] + metrics["remote_estimated_passengers"]
+            == metrics["total_assigned_estimated_passengers"]
+        )
+        assert 0.0 <= metrics["plb_passenger_share"] <= 1.0
+        assert 0.0 <= metrics["remote_passenger_share"] <= 1.0
+        assert 0.0 <= metrics["plb_occupancy_rate"] <= 1.0
+        assert 0.0 <= metrics["remote_occupancy_rate"] <= 1.0
+        assert metrics["pax_estimation_assumptions"] == {"S": 80, "M": 160, "L": 300}
 
 
 def test_get_data_issues_surfaces_bad_rows_and_extra_columns_safely(tmp_path: Path) -> None:

@@ -154,6 +154,8 @@ All metrics are computed over the **`06:00:00Z–12:00:00Z` (`360`-minute)** win
 | **Data Rejection Rate** | `dropped_flight_rows / total_flight_rows` | All rows in `flights.csv` (`8 / 44`; combined w/ stands: `8 / 53 = 0.1509`) | **`0.1818`** (`18.18%`) |
 | **Peak Concurrent Demand** | Exact half-open `[arr, dep)` sweep-line max | Valid flights within `[06:00Z, 12:00Z]`; departures processed before arrivals at identical timestamps | **`12`** aircraft (`08:30Z–08:33Z`) |
 | **Turnaround Gap (Min / Avg)** | `next.arrival - prev.departure` on same stand | Consecutive assigned flight pairs per stand | **`15.0`m min / `32.33`m avg** |
+| **Remote Stand Pax (Est.)** | `sum(pax_by_size[size])` across `REMOTE` flights (`remote_pax / total_assigned_pax`) | Assigned `REMOTE` flights (`4 S, 7 M, 2 L` using `80/160/300` proxy) | **`~2,040` pax (`48.11%`)** |
+| **PLB Stand Usage** | `sum(plb_occupied_min) / (num_plb_stands * 360)` + PLB est. pax | Physical block time across `4` PLB stands (`820 / 1,440` min) + `17` PLB flights (`10 S, 5 M, 2 L`) | **`56.94%` occ. (`~2,200` pax / `51.89%`)** |
 
 *(Note: `6` valid flights were `unassigned` during peak contention—`FL013`, `FL015`, `FL016`, `FL017`, `FL023`, and `FL029`.)*
 
@@ -167,6 +169,7 @@ All metrics are computed over the **`06:00:00Z–12:00:00Z` (`360`-minute)** win
 4. **Stand independence (no wingspan adjacency / MARS rules):** Assumes assigning `P4` (`L`) has no effect on neighboring `P3`. *Breaks if:* an airport uses Multi-Aircraft Ramp System (MARS) stands where one `L` blocks two adjacent `S/M` positions.
 5. **Strict single-window containment:** Assumes flights must both arrive at/after `06:00Z` and depart at/before `12:00Z`. *Breaks if:* overnight/carry-over aircraft from before `06:00Z` are still parked on stands at window start.
 6. **100% stand availability:** Assumes all stands in `stands.csv` are serviceable throughout the 6-hour window without maintenance closures.
+7. **Size-tier passenger estimates:** Because `flights.csv` omits a manifest passenger column, `Remote Stand Pax (Est.)` and `PLB` passenger counts use centralized aircraft-size averages in `config.py` (`S=80`, `M=160`, `L=300`). *Breaks if:* load factors vary sharply across routes or charter/regional fleets, in which case an exact `passenger_count` input column is needed.
 
 ---
 
